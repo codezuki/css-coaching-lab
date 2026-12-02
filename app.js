@@ -172,6 +172,7 @@ splitToggle.addEventListener("click",()=>{
 });
 document.querySelectorAll(".view-tab").forEach(button=>button.addEventListener("click",()=>{
   const showSlate=button.dataset.view==="slate";
+  document.querySelector(".app-shell").classList.toggle("slate-active",showSlate);
   document.getElementById("courseView").hidden=showSlate;
   document.getElementById("magicSlate").hidden=!showSlate;
   document.querySelectorAll(".view-tab").forEach(tab=>tab.classList.toggle("active",tab===button));

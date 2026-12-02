@@ -11,6 +11,9 @@
 .view-tab.active{background:#fff;color:var(--purple);box-shadow:0 2px 8px #18203312}
 .view-tab span{margin-right:5px;font-size:14px}
 .app-shell{height:calc(100vh - 72px);height:calc(100dvh - 72px);min-height:0;overflow:hidden}
+.app-shell.slate-active{grid-template-columns:minmax(0,1fr)}
+.app-shell.slate-active>.sidebar{display:none}
+.app-shell.slate-active>.workspace{max-width:none;margin:0}
 .sidebar{height:100%;min-height:0;overflow:hidden}
 .lesson-nav{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
 .sidebar-tip{flex:0 0 auto}
@@ -72,6 +75,7 @@
   .view-nav{gap:1px}
   .view-tab{padding:8px;font-size:10px}
   .app-shell{height:calc(100vh - 64px);height:calc(100dvh - 64px);display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .app-shell.slate-active{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
   .sidebar{height:auto;max-height:142px;border-right:0;border-bottom:1px solid var(--line);padding:10px 13px;gap:8px}
   .sidebar-tip{display:none}
   .lesson-nav{display:flex;flex-direction:row;gap:5px;overflow-x:auto;overflow-y:hidden;padding:0 0 3px}
