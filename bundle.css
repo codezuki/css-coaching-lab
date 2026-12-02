@@ -1,0 +1,35 @@
+/* CSS Coaching Lab — reusable starter classes
+   Link this file after your reset/base stylesheet.
+   Adapt names and tokens to your project's conventions. */
+:root {
+  --color-primary: #5b5ce2;
+  --color-text: #182033;
+  --color-muted: #70798c;
+  --line: #e6e9f0;
+  --space-3: 12px;
+  --radius-card: 16px;
+  --shadow-sm: 0 8px 28px #1820330a;
+}
+* { box-sizing: border-box; }
+.container { width: min(100% - 32px, 1120px); margin-inline: auto; }
+.flex { display: flex; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.flex-wrap { flex-wrap: wrap; }
+.gap-3 { gap: var(--space-3); }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-3); }
+.card { background: white; border: 1px solid var(--line); border-radius: var(--radius-card); padding: 20px; box-shadow: var(--shadow-sm); }
+.text-muted { color: var(--color-muted); }
+.section-title { font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.02em; margin: 0 0 12px; }
+.btn-primary { background: var(--color-primary); color: white; border: 0; border-radius: 10px; padding: 11px 16px; font-weight: 700; cursor: pointer; }
+.btn-secondary { background: white; color: var(--color-text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 15px; cursor: pointer; }
+.input { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; font: inherit; }
+.input:focus { outline: 2px solid #aaaaff; outline-offset: 1px; }
+.badge-success { color: #23764e; background: #e4f8ed; border-radius: 999px; padding: 5px 9px; font-size: 12px; }
+.img-fluid { max-width: 100%; height: auto; display: block; }
+.mx-auto { margin-inline: auto; }
+.hidden { display: none !important; }
+.focus-ring:focus-visible, .btn-primary:focus-visible, .btn-secondary:focus-visible { outline: 3px solid #a6a7ff; outline-offset: 3px; }
+@media (max-width: 760px) { .grid-3 { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .stack-mobile { flex-direction: column; } }
