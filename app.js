@@ -105,12 +105,17 @@ const slateEditor=document.getElementById("slateEditor");
 const slatePreview=document.getElementById("slatePreview");
 const editorTitle=document.getElementById("editorTitle");
 const slateStatus=document.getElementById("slateStatus");
-const editorTabs={
-  html:document.getElementById("htmlTab"),
-  css:document.getElementById("cssTab"),
-  js:document.getElementById("jsTab")
-};
 const slateCode={};
+const languageNames={html:"HTML",css:"CSS",js:"JavaScript"};
+const languageIcons={
+  html:'<path d="m10 9-2 2.5 2 2.5m4-5 2 2.5-2 2.5"/>',
+  css:'<path d="M10 8l-1 7m5-7-1 7M8 10.5h8M7.5 13h8"/>',
+  js:'<text x="12" y="13.8" text-anchor="middle" font-family="Arial,sans-serif" font-size="5.5" font-weight="700">JS</text>'
+};
+const languagePickerToggle=document.getElementById("languagePickerToggle");
+const languagePicker=document.getElementById("languagePicker");
+const languageOptions=[...languagePicker.querySelectorAll(".language-option")];
+const languageGlyph=document.getElementById("languageGlyph");
 let activeLanguage="css";
 let previewGeneration=0;
 let previewIssueGeneration=-1;
@@ -139,6 +144,24 @@ window.addEventListener("message",event=>{
   previewIssueGeneration=previewGeneration;
   setSlateNotice(`Issue · ${event.data.message||"Check your JavaScript."}`,"error");
 });
+function updateLanguagePickerIcon(animate=false){
+  const current=languageNames[activeLanguage];
+  languagePickerToggle.dataset.language=activeLanguage;
+  languagePickerToggle.title=`${current} selected · Alt+S switches code panels`;
+  languagePickerToggle.setAttribute("aria-label",`${current} editor selected. Open code panel choices. Press Alt S to switch code panels directly.`);
+  languageGlyph.innerHTML=languageIcons[activeLanguage];
+  languageOptions.forEach(option=>{
+    const selected=option.dataset.language===activeLanguage;
+    option.classList.toggle("active",selected);
+    option.setAttribute("aria-pressed",String(selected));
+    option.querySelector("[data-language-glyph]").innerHTML=languageIcons[option.dataset.language];
+  });
+  if(animate){
+    languagePickerToggle.classList.remove("is-popping");
+    void languagePickerToggle.offsetWidth;
+    languagePickerToggle.classList.add("is-popping");
+  }
+}
 function selectLanguage(language){
   if(activeLanguage)slateCode[activeLanguage]=slateEditor.value;
   activeLanguage=language;
@@ -146,21 +169,294 @@ function selectLanguage(language){
   slateEditor.setAttribute("aria-label",`${language.toUpperCase()} code editor`);
   editorTitle.textContent=language==="js"?"JavaScript studio":`${language.toUpperCase()} studio`;
   setSlateNotice(`${language.toUpperCase()} ready`);
-  Object.keys(editorTabs).forEach(key=>{
-    const active=key===language;
-    editorTabs[key].classList.toggle("active",active);
-    editorTabs[key].setAttribute("aria-selected",String(active));
+  updateLanguagePickerIcon(true);
+  updateInlineColorControl();
+}
+const cssSuggestions=document.getElementById("cssSuggestions");
+const cssProperties=["align-content","align-items","align-self","animation","background","background-color","border","border-color","border-radius","border-style","border-width","box-shadow","color","display","filter","flex","flex-direction","flex-wrap","font-family","font-size","font-weight","gap","grid-template-columns","grid-template-rows","height","justify-content","line-height","margin","max-height","max-width","min-height","min-width","opacity","overflow","padding","position","text-align","text-decoration","transform","transition","width","z-index"];
+const cssValues={
+  "align-content":["center","space-between","space-around","stretch"],
+  "align-items":["center","flex-start","flex-end","stretch","baseline"],
+  "align-self":["auto","center","flex-start","flex-end","stretch"],
+  animation:["none","button-pop 360ms ease"],
+  background:["#ffffff","#f3f4fa","#5b5ce2","transparent","linear-gradient(135deg, #5b5ce2, #83b5f5)"],
+  "background-color":["#ffffff","#f3f4fa","#5b5ce2","transparent","rgb(91, 92, 226)"],
+  "border-color":["#e4e8ef","#5b5ce2","transparent"],
+  "border-radius":["0","4px","8px","12px","16px","50%"],
+  "border-style":["none","solid","dashed","dotted"],
+  "border-width":["0","1px","2px","3px"],
+  "box-shadow":["none","0 4px 12px #18203320","0 8px 24px #18203318"],
+  color:["#182033","#687185","#5b5ce2","#ffffff","rgb(91, 92, 226)","transparent"],
+  display:["block","flex","grid","inline-block","inline-flex","none"],
+  filter:["none","blur(4px)","grayscale(100%)"],
+  flex:["1","0 1 auto","0 0 auto"],
+  "flex-direction":["row","column","row-reverse","column-reverse"],
+  "flex-wrap":["nowrap","wrap","wrap-reverse"],
+  "font-family":["Arial, sans-serif","system-ui, sans-serif","Georgia, serif","monospace"],
+  "font-size":["12px","14px","16px","1rem","1.25rem","2rem"],
+  "font-weight":["400","500","600","700","bold"],
+  gap:["4px","8px","12px","16px","24px"],
+  "grid-template-columns":["1fr","repeat(2, minmax(0, 1fr))","repeat(3, minmax(0, 1fr))"],
+  "grid-template-rows":["auto","1fr","repeat(2, minmax(0, 1fr))"],
+  height:["auto","100%","100vh","100dvh"],
+  "justify-content":["center","space-between","space-around","flex-start","flex-end"],
+  "line-height":["1","1.2","1.5","1.6","1.75"],
+  margin:["0","8px","12px","16px","auto"],
+  "max-height":["none","100vh","100dvh"],
+  "max-width":["100%","320px","640px","1200px"],
+  "min-height":["0","100vh","100dvh"],
+  "min-width":["0","100%"],
+  opacity:["0","0.5","0.75","1"],
+  overflow:["visible","hidden","auto","scroll"],
+  padding:["0","8px","12px","16px","24px"],
+  position:["static","relative","absolute","fixed","sticky"],
+  "text-align":["left","center","right","justify"],
+  "text-decoration":["none","underline","line-through"],
+  transform:["none","translateY(-2px)","scale(1.05)"],
+  transition:["all 180ms ease","background-color 180ms ease","transform 180ms ease"],
+  width:["auto","100%","50%","min(100%, 400px)"],
+  "z-index":["0","1","10","100"]
+};
+let suggestionState=null;
+function hideCssSuggestions(){
+  suggestionState=null;
+  cssSuggestions.hidden=true;
+  cssSuggestions.replaceChildren();
+  slateEditor.removeAttribute("aria-activedescendant");
+  slateEditor.setAttribute("aria-expanded","false");
+}
+function getCssCompletion(force=false){
+  if(activeLanguage!=="css")return null;
+  const caret=slateEditor.selectionStart;
+  const before=slateEditor.value.slice(0,caret).replace(/\/\*[\s\S]*?\*\//g,"");
+  const depth=(before.match(/{/g)||[]).length-(before.match(/}/g)||[]).length;
+  if(depth<=0)return null;
+  const lineStart=before.lastIndexOf("\n")+1;
+  const line=before.slice(lineStart);
+  const valueMatch=line.match(/^\s*([\w-]+)\s*:\s*([^;}]*)$/);
+  if(valueMatch){
+    const partial=valueMatch[2].match(/[^\s,]*$/)[0];
+    const candidates=cssValues[valueMatch[1].toLowerCase()]||[];
+    const values=candidates.filter(value=>value.toLowerCase().startsWith(partial.toLowerCase()));
+    return values.length?{kind:"value",start:caret-partial.length,items:values.slice(0,8)}:null;
+  }
+  const propertyMatch=line.match(/^(\s*)([\w-]*)$/);
+  if(!propertyMatch)return null;
+  const partial=propertyMatch[2];
+  if(!partial&&!force)return null;
+  const properties=cssProperties.filter(property=>property.startsWith(partial.toLowerCase()));
+  return properties.length?{kind:"property",start:caret-partial.length,items:properties.slice(0,8)}:null;
+}
+function showCssSuggestions(force=false){
+  const completion=getCssCompletion(force);
+  if(!completion){hideCssSuggestions();return}
+  suggestionState={...completion,activeIndex:0};
+  cssSuggestions.replaceChildren();
+  completion.items.forEach((item,index)=>{
+    const option=document.createElement("button");
+    option.type="button";
+    option.id=`css-suggestion-${index}`;
+    option.className="css-suggestion";
+    option.setAttribute("role","option");
+    option.setAttribute("aria-selected",String(index===0));
+    option.innerHTML=`<span>${item.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</span><small>${completion.kind}</small>`;
+    option.addEventListener("mousedown",event=>event.preventDefault());
+    option.addEventListener("click",()=>applyCssSuggestion(index));
+    cssSuggestions.appendChild(option);
+  });
+  cssSuggestions.hidden=false;
+  slateEditor.setAttribute("aria-expanded","true");
+  slateEditor.setAttribute("aria-activedescendant","css-suggestion-0");
+}
+function applyCssSuggestion(index){
+  if(!suggestionState)return;
+  const item=suggestionState.items[index];
+  const insertion=suggestionState.kind==="property"?`${item}: `:item;
+  const start=suggestionState.start;
+  const end=slateEditor.selectionStart;
+  slateEditor.setRangeText(insertion,start,end,"end");
+  hideCssSuggestions();
+  slateEditor.focus();
+  slateEditor.dispatchEvent(new Event("input",{bubbles:true}));
+}
+function moveCssSuggestion(direction){
+  if(!suggestionState)return;
+  suggestionState.activeIndex=(suggestionState.activeIndex+direction+suggestionState.items.length)%suggestionState.items.length;
+  cssSuggestions.querySelectorAll(".css-suggestion").forEach((option,index)=>{
+    const active=index===suggestionState.activeIndex;
+    option.setAttribute("aria-selected",String(active));
+    if(active)slateEditor.setAttribute("aria-activedescendant",option.id);
   });
 }
+const inlineColorControl=document.getElementById("inlineColorControl");
+const inlineColorPicker=document.getElementById("inlineColorPicker");
+const inlineColorHex=document.getElementById("inlineColorHex");
+const colorProperties=new Set(["color","background","background-color","border","border-color","outline-color","text-decoration-color","fill","stroke","box-shadow","text-shadow"]);
+function getInlineColorContext(){
+  if(activeLanguage!=="css")return null;
+  const caret=slateEditor.selectionStart;
+  const lineStart=slateEditor.value.lastIndexOf("\n",caret-1)+1;
+  const lineEnd=slateEditor.value.indexOf("\n",caret);
+  const line=slateEditor.value.slice(lineStart,lineEnd<0?slateEditor.value.length:lineEnd);
+  const declaration=line.match(/^(\s*)([-\w]+)(\s*:\s*)(.*)$/);
+  if(!declaration||!colorProperties.has(declaration[2].toLowerCase()))return null;
+  const valueStart=declaration[1].length+declaration[2].length+declaration[3].length;
+  const value=declaration[4].split(/[;}]/,1)[0];
+  const caretInLine=caret-lineStart;
+  if(caretInLine<valueStart||caretInLine>valueStart+value.length)return null;
+  const colorPattern=/#(?:[0-9a-f]{0,8})|(?:rgba?|hsla?)\([^)]*\)|[a-z]+/gi;
+  let token=null;
+  for(const match of value.matchAll(colorPattern)){
+    const start=valueStart+match.index;
+    const end=start+match[0].length;
+    if(caretInLine>=start&&caretInLine<=end&&isCssColorToken(match[0])){
+      token={start:lineStart+start,end:lineStart+end,value:match[0]};
+      break;
+    }
+  }
+  if(!token&&value.trim()===""){
+    const at=lineStart+valueStart;
+    token={start:at,end:at,value:""};
+  }
+  return token;
+}
+function isCssColorToken(value){
+  if(/^#(?:[0-9a-f]{0,8})$/i.test(value)||/^(?:rgba?|hsla?)\(/i.test(value))return true;
+  if(/^(?:inherit|initial|unset|revert|revert-layer|var)$/i.test(value))return false;
+  const probe=document.createElement("span");
+  probe.style.color=value;
+  return Boolean(probe.style.color);
+}
+function colorToHex(color){
+  if(/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(color)){
+    if(color.length===4)return `#${color.slice(1).split("").map(digit=>digit+digit).join("")}`;
+    if(color.length===5)return `#${color.slice(1,4).split("").map(digit=>digit+digit).join("")}`;
+    return color.slice(0,7).toLowerCase();
+  }
+  const probe=document.createElement("span");
+  probe.style.color=color;
+  if(!probe.style.color)return "#5b5ce2";
+  probe.style.position="fixed";
+  probe.style.visibility="hidden";
+  document.body.appendChild(probe);
+  const channels=getComputedStyle(probe).color.match(/[\d.]+/g);
+  probe.remove();
+  return channels?`#${channels.slice(0,3).map(value=>Math.round(Number(value)).toString(16).padStart(2,"0")).join("")}`:"#5b5ce2";
+}
+function updateInlineColorControl(){
+  const context=getInlineColorContext();
+  inlineColorControl.hidden=!context;
+  if(context){
+    const hex=colorToHex(context.value);
+    inlineColorPicker.value=hex;
+    inlineColorHex.value=hex;
+  }
+}
+function applyInlineColor(hex){
+  const context=getInlineColorContext();
+  if(!context)return;
+  slateEditor.setRangeText(hex,context.start,context.end,"end");
+  slateEditor.dispatchEvent(new Event("input",{bubbles:true}));
+}
+inlineColorPicker.addEventListener("input",()=>applyInlineColor(inlineColorPicker.value));
+function applyInlineHex(){
+  const value=inlineColorHex.value.trim();
+  if(!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value))return;
+  const hex=value.length===4?`#${value.slice(1).split("").map(digit=>digit+digit).join("")}`:value.toLowerCase();
+  inlineColorPicker.value=hex;
+  applyInlineColor(hex);
+}
+inlineColorHex.addEventListener("change",applyInlineHex);
+inlineColorHex.addEventListener("keydown",event=>{
+  if(event.key==="Enter")applyInlineHex();
+});
 slateEditor.value=slateCode.css;
+updateLanguagePickerIcon();
+function openLanguagePicker(){
+  languagePicker.hidden=false;
+  languagePickerToggle.setAttribute("aria-expanded","true");
+  languageOptions.find(option=>option.dataset.language===activeLanguage).focus();
+}
+languagePickerToggle.addEventListener("click",()=>{
+  if(languagePicker.hidden)openLanguagePicker();
+  else closeLanguagePicker();
+});
+languageOptions.forEach(option=>option.addEventListener("click",()=>{
+  selectLanguage(option.dataset.language);
+  languagePicker.hidden=true;
+  languagePickerToggle.setAttribute("aria-expanded","false");
+  languagePickerToggle.focus();
+}));
+languagePicker.addEventListener("keydown",event=>{
+  if(event.key==="Escape"){
+    event.preventDefault();
+    closeLanguagePicker(true);
+  }else if(event.key==="ArrowRight"||event.key==="ArrowLeft"){
+    event.preventDefault();
+    const currentIndex=languageOptions.indexOf(document.activeElement);
+    const direction=event.key==="ArrowRight"?1:-1;
+    languageOptions[(currentIndex+direction+languageOptions.length)%languageOptions.length].focus();
+  }
+});
+languagePickerToggle.addEventListener("animationend",event=>{
+  if(event.animationName==="selector-pop")languagePickerToggle.classList.remove("is-popping");
+});
+function closeLanguagePicker(restoreFocus=false){
+  if(languagePicker.hidden)return;
+  languagePicker.hidden=true;
+  languagePickerToggle.setAttribute("aria-expanded","false");
+  if(restoreFocus)languagePickerToggle.focus();
+}
+document.addEventListener("click",event=>{
+  const path=event.composedPath?event.composedPath():[];
+  const insidePicker=languagePicker.contains(event.target)||path.includes(languagePicker);
+  const onToggle=event.target===languagePickerToggle||languagePickerToggle.contains(event.target);
+  if(!insidePicker&&!onToggle)closeLanguagePicker();
+});
+document.addEventListener("keydown",event=>{
+  if(event.altKey&&!event.shiftKey&&!event.ctrlKey&&!event.metaKey&&event.code==="KeyS"){
+    event.preventDefault();
+    hideCssSuggestions();
+    const languages=["html","css","js"];
+    const currentIndex=languages.indexOf(activeLanguage);
+    selectLanguage(languages[(currentIndex+1)%languages.length]);
+    return;
+  }
+  if(event.key==="Escape")closeLanguagePicker(true);
+});
 function saveAndRenderSlate(){
   slateCode[activeLanguage]=slateEditor.value;
   localStorage.setItem(`csslab_slate_${activeLanguage}`,slateEditor.value);
   renderSlate();
 }
-slateEditor.addEventListener("input",saveAndRenderSlate);
-Object.entries(editorTabs).forEach(([language,tab])=>tab.onclick=()=>selectLanguage(language));
-document.getElementById("runCode").onclick=saveAndRenderSlate;
+slateEditor.addEventListener("input",()=>{
+  saveAndRenderSlate();
+  showCssSuggestions();
+  updateInlineColorControl();
+});
+slateEditor.addEventListener("click",updateInlineColorControl);
+slateEditor.addEventListener("keyup",updateInlineColorControl);
+slateEditor.addEventListener("select",updateInlineColorControl);
+slateEditor.setAttribute("aria-keyshortcuts","Alt+S");
+languagePickerToggle.setAttribute("aria-keyshortcuts","Alt+S");
+slateEditor.addEventListener("keydown",event=>{
+  if((event.ctrlKey||event.metaKey)&&event.code==="Space"){
+    event.preventDefault();
+    showCssSuggestions(true);
+    return;
+  }
+  if(cssSuggestions.hidden)return;
+  if(event.key==="ArrowDown"||event.key==="ArrowUp"){
+    event.preventDefault();
+    moveCssSuggestion(event.key==="ArrowDown"?1:-1);
+  }else if(event.key==="Enter"||event.key==="Tab"){
+    event.preventDefault();
+    applyCssSuggestion(suggestionState.activeIndex);
+  }else if(event.key==="Escape"){
+    hideCssSuggestions();
+  }
+});
+slateEditor.addEventListener("blur",()=>window.setTimeout(()=>hideCssSuggestions(),100));
 document.getElementById("refreshPreview").onclick=renderSlate;
 const slatePanes=document.querySelector(".slate-panes");
 const splitToggle=document.getElementById("splitToggle");
